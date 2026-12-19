@@ -1048,3 +1048,21 @@ summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; }
   .product h3, .detail h1, .section-head h2 { overflow-wrap: anywhere; }
   .card-actions a, .industry-tags a { min-height: 44px; }
 }
+
+.brand-logo{width:48px;height:42px;object-fit:contain;background:white;border-radius:5px;padding:2px}
+#quote-form>label:first-of-type{grid-column:1/-1}
+.card-actions a:last-child{background:var(--orange)}
+@media(max-width:650px){
+.brand-logo{width:32px;height:32px}
+.trust-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.featured .products{display:grid;grid-auto-flow:column;grid-auto-columns:85%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:10px}
+.featured .product{scroll-snap-align:start}
+.quote-guide .identity{display:none}
+.industry-body{padding:14px}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+.product:focus-within,.product:hover{transform:translateY(-3px);transition:transform .2s ease}
+}
+
+.types a div .range-chevron {width:10px;height:10px;flex:none;border:solid currentColor;border-width:2px 2px 0 0;border-radius:0;background:transparent;transform:rotate(45deg);margin-right:5px;color:white}
+#more-products {display:flex;margin:24px auto 0}

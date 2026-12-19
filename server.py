@@ -155,7 +155,7 @@ def company_info():
 def hero():
     return """
     <section class="cinema" aria-labelledby="cinema-title">
-      <video id="foundry-film" muted playsinline loop preload="none" poster="/static/images/foundry-poster.webp" data-src="/static/media/foundry.mp4" aria-hidden="true"></video>
+      <video id="foundry-film" muted playsinline loop preload="none" poster="/static/images/foundry-poster.webp" data-src="/static/media/steel-hd.mp4" data-mobile="/static/media/steel-mobile.mp4" aria-hidden="true"></video>
       <div class="cinema-copy">
         <div class="cinema-location">Ganpati Steel &nbsp;/&nbsp; Faridabad &nbsp;/&nbsp; Est. 2014</div>
         <h1 id="cinema-title">Every build starts <br>with <em>steel.</em></h1>
@@ -246,7 +246,7 @@ def card(product):
     details = f'<dl>{specs}</dl>' if specs else ''
     return (
         f'<article class="product">'
-        f'<a class="cover" href="{url}">{image(product["image"], TYPES[product["category"]] + " material illustration")}</a>'
+        f'<a class="cover" href="{url}">{image(product["image"], product["name"] + " material illustration")}</a>'
         f'<div class="product-copy"><small>{escape(TYPES[product["category"]])} / {escape(product["form"])}</small>'
         f'<h3><a href="{url}">{escape(product["name"])}</a></h3>{details}</div>'
         f'<div class="card-actions"><a href="{url}">Specifications</a><a href="/quote?product={quote(product["name"])}">Get a Quote</a></div>'
@@ -329,7 +329,7 @@ def page(path, base_url=''):
         range_cards = ''.join(
             f'<a href="/category/{k}">'
             f'{image("product-coated-5.webp" if k == "gpsp" else k + ".webp", v + " illustration")}'
-            f'<div><strong>{short_code(k)}</strong><span>↗</span></div>'
+            f'<div><strong>{short_code(k)}</strong><span class="range-chevron" aria-hidden="true"></span></div>'
             f'<small>{escape(v)} · {counts[k]} {("item" if counts[k] == 1 else "items")}</small>'
             f'</a>'
             for k, v in TYPES.items()
@@ -370,7 +370,7 @@ def page(path, base_url=''):
                 + '<p><a href="/about" class="view">About the company →</a></p>'
                 '</div><aside id="contact" class="company-contact"><label>CONTACT</label>'
                 '<h3>Have a material requirement?</h3><address>Ground Floor, C-23A, Nehru Ground<br>Faridabad, Haryana, India</address>'
-                + '<div class="company-actions">' + button("Request a quote", "/quote", "orange")
+                + '<div class="company-actions"><a class="btn light" href="/static/brochure.pdf">Download brochure</a>' + button("Request a quote", "/quote", "orange")
                 + '</div>'
                 + '<a class="view" href="/contact">Contact &amp; location →</a></aside>'
                 '</section>'
@@ -422,7 +422,7 @@ def page(path, base_url=''):
             '</ul>'
             + button('Prepare a quote request', '/quote', 'orange')
             + '</div>'
-            '<aside><h2>Faridabad Office</h2>'
+            '<aside><h2>Faridabad Office</h2><p>Abhishek Garg · Sales<br><a class="view" href="tel:+919999569865">+91 99995 69865</a></p>'
             '<address>Ground Floor, C-23A, Nehru Ground<br>Faridabad, Haryana, India</address>'
             '<a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Ganpati+Steel+C-23A+Nehru+Ground+Faridabad" target="_blank" rel="noopener">Open in Google Maps ↗</a>'
             + company_info()
@@ -475,7 +475,7 @@ def page(path, base_url=''):
             + (
                 f'<div class="filters">{filters}</div>'
                 f'<div class="filter-status"><span id="count" role="status">{len(items)} products</span><button id="clear" type="button" hidden>Clear filters</button></div>'
-                f'<div class="products">{listing}</div>'
+                f'<div class="products">{listing}</div><button id="more-products" class="btn light-outline" hidden>Show more products</button>'
                 f'<p id="empty" hidden>No matches found. Try clearing filters or searching another grade.</p>'
                 if items
                 else '<p>Contact our team with your required grade, size and quantity.</p>' + button('Enquire about ' + title, '/quote?product=' + quote(title), 'orange')
@@ -507,16 +507,15 @@ def page(path, base_url=''):
             '</div>'
         )
         body = (
-            f'<section class="detail">{image(p["image"], TYPES[cat] + " material illustration", eager=True)}'
+            f'<section class="detail">{image(p["image"], title + " material illustration", eager=True)}'
             f'<div><a class="view" href="/category/{cat}">← {escape(TYPES[cat])}</a>'
             f'<h1>{escape(title)}</h1>'
             + meta_tags
             + '<div class="detail-cta">' + button('Get a Quote', '/quote?product=' + quote(title), 'orange') + '<a class="btn light-outline" href="/catalogue">All materials</a></div>'
-            + '<button type="button" class="btn whatsapp" data-wa-message="' + escape('Hello Ganpati Steel,\nI would like to request a quotation.\nProduct: ' + title + '\n' + '\n'.join(f'{k}: {v}' for k,v in p['specs'].items())) + '">Get Quote on WhatsApp</button>'
             + '<p><a class="view" href="/calculator?product=' + quote(title) + '">Calculate steel weight</a></p>'
             + assurances
             + '<h2 class="spec-title">Material specifications</h2><dl>'
-            + ''.join(f'<dt>{escape(k)}</dt><dd>{escape(str(v))}</dd>' for k, v in {'Form': p['form'], **p['specs']}.items())
+            + ''.join(f'<dt>{escape(k)}</dt><dd>{escape(str(v))}</dd>' for k, v in sorted({'Form': p['form'], **p['specs']}.items(), key=lambda pair: SPEC_CARD_PRIORITY.index(pair[0].lower()) if pair[0].lower() in SPEC_CARD_PRIORITY else len(SPEC_CARD_PRIORITY)))
             + '</dl></div></section>'
             + related_html
         )
@@ -534,7 +533,7 @@ def page(path, base_url=''):
             ('Quantity', 'number', True, 'e.g. 10'),
             ('Grade or dimensions', 'text', False, 'e.g. 2 mm x 1250 mm, IS 513 CR1'),
             ('Delivery city or PIN', 'text', True, 'e.g. Faridabad 121001'),
-            ('Name', 'text', True, 'Your name or company'),
+            ('Name', 'text', True, 'Your full name'),
             ('Company', 'text', False, 'Company name'),
             ('Phone or email', 'text', True, 'Contact number or email'),
         ]
@@ -549,12 +548,12 @@ def page(path, base_url=''):
         body = (
             '<section class="inner quote">'
             '<div class="quote-header"><label>SALES ENQUIRY</label><h1>Request a quote<em>.</em></h1>'
-            '<p>Fill in your requirements, then open WhatsApp and tap Send.</p></div>'
+            '<p>Your enquiry details will open in WhatsApp. Review them there and tap Send.</p></div>'
             '<details class="quote-calculator" id="quote-calculator"><summary>Steel weight calculator</summary>'
             + weight_calculator(products) + '</details>'
             + '<div class="quote-layout">'
             f'<form id="quote-form" method="post"><noscript><p>Enable JavaScript to prepare your WhatsApp enquiry.</p></noscript>{form_fields}<label>Additional note<textarea name="Note" placeholder="Edge condition, coating GSM, packing, or delivery schedule"></textarea></label>'
-            '<button type="submit" class="btn orange">Prepare enquiry ↗</button></form>'
+            '<button type="submit" class="btn orange">Continue to WhatsApp ↗</button></form>'
             '<aside class="quote-guide">'
             '<h3>Faster quotation guide</h3>'
             '<p>Specify exact dimensions and standard grade so our team can confirm mill stock and dispatch lead time.</p>'
@@ -595,12 +594,12 @@ def page(path, base_url=''):
         f'<meta property="og:type" content="website">'
         f'<link rel="icon" href="/static/images/favicon.webp" type="image/webp">'
         f'{metadata}'
-        f'<link rel="stylesheet" href="/static/css/style.css?v=11">'
-        f'<script src="/static/js/app.js?v=12" defer></script>'
+        f'<link rel="stylesheet" href="/static/css/style.css?v=13">'
+        f'<script src="/static/js/app.js?v=14" defer></script>'
         f'</head><body id="top" tabindex="-1">'
         f'<a class="skip" href="#main">Skip to content</a>'
         f'<header id="site-header" tabindex="-1">'
-        f'<a class="brand" href="/"><i class="mark" aria-hidden="true"></i><span>Ganpati<strong>Steel</strong></span></a>'
+        f'<a class="brand" href="/"><img class="brand-logo" src="/static/images/brand.png" alt=""><span>Ganpati<strong>Steel</strong></span></a>'
         f'<button id="menu" type="button" aria-controls="main-nav" aria-expanded="false">Menu ☰</button>'
         f'<nav id="main-nav" aria-label="Primary navigation">'
         f'<a href="/">Home</a>'

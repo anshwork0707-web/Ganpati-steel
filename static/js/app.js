@@ -44,7 +44,9 @@ if (one('#type-select')) {
   one('#type-select').onchange = event => selectType(event.target.value);
 }
 
-function filterProducts() {
+let visibleLimit = 12;
+function filterProducts(event) {
+  if (event || this?.id === "clear") visibleLimit = 12;
   const searchEl = one('#search');
   if (!searchEl) return;
   const query = searchEl.value.trim().toLowerCase();
@@ -60,13 +62,24 @@ function filterProducts() {
   history.replaceState(null, '', location.pathname + (queryString ? '?' + queryString : '') + location.hash);
   const items = all('[data-item]');
   items.forEach(item => {
-    const matchesSearch = item.dataset.search.includes(query);
+    const matchesSearch = query.split(/\s+/).every(word => item.dataset.search.includes(word));
     const matchesFilters = filters.every(input => input.dataset.filter === 'grade'
       ? JSON.parse(item.dataset.grade).includes(input.value)
       : item.dataset[input.dataset.filter] === input.value);
     item.hidden = !(matchesSearch && matchesFilters);
   });
-  const count = items.filter(item => !item.hidden).length;
+  const matched = items.filter(item => !item.hidden);
+  const count = matched.length;
+  matched.slice(visibleLimit).forEach(item => { item.hidden = true; });
+  const more = one('#more-products');
+  more.hidden = count <= visibleLimit;
+  more.textContent = 'Show ' + Math.min(12,count-visibleLimit) + ' more products';
+  more.onclick = () => {
+    const next = matched[visibleLimit];
+    visibleLimit += 12;
+    filterProducts();
+    next?.querySelector('a')?.focus();
+  };
   if (one('#empty')) one('#empty').hidden = count > 0;
   if (one('#count')) one('#count').textContent = count + (count === 1 ? ' product' : ' products');
   if (one('#clear')) one('#clear').hidden = !query && !filters.length;
@@ -85,6 +98,7 @@ if (one('#search')) {
 all('[data-filter]').forEach(input => { input.onchange = filterProducts; });
 if (one('#clear')) {
   one('#clear').onclick = () => {
+    visibleLimit = 12;
     one('#search').value = '';
     all('[data-filter]').forEach(input => { input.value = ''; });
     filterProducts();
@@ -105,7 +119,7 @@ if (film) {
       film.pause();
       return;
     }
-    if (!film.hasAttribute('src')) film.src = film.dataset.src;
+    if (!film.hasAttribute('src')) film.src = matchMedia('(max-width: 700px)').matches ? film.dataset.mobile : film.dataset.src;
     film.play().catch(() => {});
   }
   preference.addEventListener('change', () => {
@@ -305,7 +319,7 @@ if (weightForm) {
     output.textContent = format(each) + ' kg per piece · ' + format(total) + ' kg total · ' + format(total / 1000) + ' tonnes';
     const description = shape.fields.map(([,label],i) => label + ': ' + dimensions[i]).join(', ');
     const params = new URLSearchParams({ product: select.value, quantity: String(Number(total.toPrecision(10))),
-      unit: 'kg', dimensions: description + ', Pieces: ' + pieces });
+      unit: 'kg', dimensions: description + (shape.volume ? ', Density (kg/m³): ' + values.get('density') : '') + ', Pieces: ' + pieces });
     use.href = '/quote?' + params.toString();
     use.hidden = false;
   };
@@ -322,4 +336,34 @@ if (form && weightForm) {
     form.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',block:'center'});
     form.elements.Quantity.focus({preventScroll:true});
   });
+}
+
+if (form) {
+  const contact = form.elements['Phone or email'];
+  contact.autocomplete = 'email';
+  form.elements.Name.autocomplete = 'name';
+  form.elements.Company.autocomplete = 'organization';
+  const validate = () => {
+    const value = contact.value.trim();
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || (/^[+()0-9 .-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g,'')));
+    contact.setCustomValidity(value && !valid ? 'Enter a phone number or email address.' : '');
+    for (const field of form.querySelectorAll('input[type=text][required]')) {
+      if (field !== contact) field.setCustomValidity(field.value.trim() ? '' : 'Please complete this field.');
+    }
+  };
+  form.addEventListener('input', validate);
+  const choices = document.createElement('datalist');
+  choices.id = 'material-options';
+  for (const option of weightForm.elements.Product.options) choices.append(new Option(option.value, option.value));
+  form.append(choices);
+  form.elements.Product.setAttribute('list', choices.id);
+}
+if (!sectionNav && !reducedMotion.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      enter(entry.target);
+      observer.unobserve(entry.target);
+    }
+  });
+  all('main h1, main h2, main .product, .cap-card').forEach(el => observer.observe(el));
 }
