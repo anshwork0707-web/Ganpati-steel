@@ -2,21 +2,34 @@ from argparse import ArgumentParser
 import json
 import os
 from pathlib import Path
-from shutil import copytree, copy2
+from shutil import copytree, copy2, rmtree
 from urllib.parse import urlsplit
 from html import escape
 from server import DATA_ROOT, ROOT, STATIC_ROOT, TYPES, SECURITY_HEADERS, page
 
 parser = ArgumentParser(description='Build the Netlify site into a new directory.')
 parser.add_argument('--output', type=Path, default=ROOT / 'dist')
-parser.add_argument('--url', default=os.environ.get('URL', ''))
+parser.add_argument('--url')
 args = parser.parse_args()
+if args.url is None:
+    # Netlify's URL variable can use http:// when HTTPS is not flagged on the
+    # project, although Netlify serves the site over HTTPS. Canonical URLs and
+    # the sitemap must use HTTPS, so upgrade the scheme instead of failing.
+    env_url = os.environ.get('URL', '').strip()
+    if env_url.lower().startswith('http://'):
+        env_url = 'https://' + env_url[len('http://'):]
+    args.url = env_url
 base = args.url.rstrip('/')
 if base:
     origin = urlsplit(base)
     if origin.scheme != 'https' or not origin.netloc or origin.path or origin.query or origin.fragment:
         parser.error('--url must be the HTTPS site origin, without a path.')
 output = args.output.resolve()
+default_output = (ROOT / 'dist').resolve()
+if output == default_output and output.is_dir():
+    # dist is generated build output (ignored by git), so replace a stale copy
+    # left by an earlier build. A custom --output directory is never removed.
+    rmtree(output)
 output.mkdir(parents=True, exist_ok=False)
 data = json.loads((DATA_ROOT / 'catalogue.json').read_text(encoding='utf-8-sig'))
 routes = ['/', '/catalogue', '/about', '/contact', '/quote', '/calculator']
