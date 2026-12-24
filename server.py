@@ -596,7 +596,7 @@ def page(path, base_url=''):
         f'{metadata}'
         f'<link rel="stylesheet" href="/static/css/style.css?v=13">'
         f'<script src="/static/js/app.js?v=14" defer></script>'
-        f'</head><body id="top" tabindex="-1">'
+        f'<script defer src="/_vercel/insights/script.js"></script></head><body id="top" tabindex="-1">'
         f'<a class="skip" href="#main">Skip to content</a>'
         f'<header id="site-header" tabindex="-1">'
         f'<a class="brand" href="/"><img class="brand-logo" src="/static/images/brand.png" alt=""><span>Ganpati<strong>Steel</strong></span></a>'
